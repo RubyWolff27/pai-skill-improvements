@@ -17,6 +17,12 @@ Append this to your Algorithm file's LEARN section:
   echo '{"timestamp":"[ISO-8601]","skill":"[skill name]","skill_path":"[file path]","failure_mode":"[what went wrong]","fix_applied":"[what was changed]","session_prd":"[PRD slug]"}' >> ~/.claude/MEMORY/LEARNING/skill-failures.jsonl
   ```
   This is Ross Mike's recursive skill improvement: every failure makes the skill stronger. If no skills were used or all criteria passed cleanly, skip this step.
+
+- **PROACTIVE SELF-IMPROVEMENT (SkillDoctor — on criteria failure or weekly):** After writing the reflection JSONL, if any ISC criteria failed or this is a weekly review session, invoke SkillDoctor for pattern analysis:
+  ```bash
+  bun ~/.claude/Tools/SkillDoctor.ts --health
+  ```
+  Review the diagnosis output. If auto-fixable items exist and the user approves, run with `--apply`. For approval-needed items, discuss with the user. This closes the loop: reflections become patterns, patterns become proposals, proposals become fixes.
 ```
 
 ## Setup
@@ -33,11 +39,18 @@ touch ~/.claude/MEMORY/LEARNING/skill-failures.jsonl
 
 ## How It Works
 
+### Failure Detection (every session)
 - **Trigger:** A Skill tool was called during the session AND criteria failed
 - **Action:** Proposes a targeted update to the failing skill
 - **Approval:** Always asks before editing (no autonomous skill modification)
 - **Logging:** Appends to JSONL for pattern tracking over time
 - **Skip condition:** If no skills were used, or all criteria passed cleanly, the hook is silent
+
+### Proactive Self-Improvement (on failure or weekly)
+- **Trigger:** Any ISC criteria failed, OR this is a weekly review session
+- **Action:** Runs SkillDoctor health check across all skills
+- **Pattern analysis:** Looks at skill-failures.jsonl for recurring issues
+- **Closes the loop:** Reflections → patterns → proposals → fixes
 
 ## Mining Failures
 
@@ -49,4 +62,7 @@ cat ~/.claude/MEMORY/LEARNING/skill-failures.jsonl | jq -r '.skill' | sort | uni
 
 # Recent failures
 tail -5 ~/.claude/MEMORY/LEARNING/skill-failures.jsonl | jq .
+
+# Failures by session
+cat ~/.claude/MEMORY/LEARNING/skill-failures.jsonl | jq -r '.session_prd' | sort | uniq -c | sort -rn
 ```
